@@ -93,7 +93,7 @@ body.hide-ko .ko:active{filter:none}
 <main class="wrap" id="app" hidden>
   <section id="today">
     <div class="daynav"><button id="prev-l" type="button" aria-label="이전 묶음">‹</button><select id="lesson-pick" aria-label="공부 묶음"></select><button id="next-l" type="button" aria-label="다음 묶음">›</button></div>
-    <div class="lrow"><span id="l-count"></span><button id="ren-btn" class="play1" type="button">제목 수정</button></div>
+    <div class="lrow"><span id="l-count"></span><span><button id="ren-btn" class="play1" type="button">제목 수정</button> <button id="ldel-btn" class="del" type="button">묶음 삭제</button></span></div>
     <form id="ren-form" class="lrow" hidden><input id="ren-input" aria-label="새 제목"><button class="play1" type="submit">저장</button></form>
     <div class="player">
       <button class="big" id="play-all">▶ 전부 듣기</button>
@@ -206,6 +206,14 @@ async function saveLesson(l){
   setDoc(ref('lessons',l.id),l).catch(()=>setStatus('저장 실패: 잠시 후 다시 시도해 주세요.'));
   renderAll();
 }
+async function removeLesson(id){
+  const del=items.filter(it=>it.lesson===id);
+  items=items.filter(it=>it.lesson!==id);
+  lessons=lessons.filter(l=>l.id!==id);
+  del.forEach(it=>deleteDoc(ref('sentences',it.id)).catch(()=>{}));
+  deleteDoc(ref('lessons',id)).catch(()=>setStatus('삭제 실패: 잠시 후 다시 시도해 주세요.'));
+  renderAll();
+}
 async function removeItem(id){
   items=items.filter(x=>x.id!==id);
   deleteDoc(ref('sentences',id)).catch(()=>{});
@@ -231,7 +239,7 @@ function renderNav(){
   if(c) $('lesson-pick').value=c.id;
   const i=c?L.findIndex(l=>l.id===c.id):-1;
   $('prev-l').disabled=i<=0;$('next-l').disabled=i<0||i>=L.length-1;
-  $('ren-btn').hidden=!c||!c.id;
+  $('ren-btn').hidden=!c||!c.id;$('ldel-btn').hidden=!c||!c.id;
   // 등록 탭 선택지
   const sel=$('add-lesson'),keep=sel.value;
   sel.innerHTML=lopts(lessons.slice().sort((a,b)=>a.title.localeCompare(b.title,'ko',{numeric:true})))+'<option value="__new">+ 새 묶음 만들기</option>';
@@ -253,7 +261,7 @@ function renderToday(){
   $('l-count').textContent=t.length?`${t.length}개 문장`:'';
   $('play-all').textContent=t.length?`▶ ${t.length}개 전부 듣기`:'▶ 전부 듣기';
   $('play-all').disabled=!t.length;
-  $('today-cards').innerHTML=t.length?t.map((it,i)=>cardHTML(it,false,i+1)).join(''):'<div class="empty">이 묶음에 등록한 문장이 없어요.<br>“등록” 탭에서 문장을 넣어 보세요.</div>';
+  $('today-cards').innerHTML=t.length?t.map((it,i)=>cardHTML(it,false,i+1)).join(''):`<div class="empty">${lessons.length?"이 묶음에 등록한 문장이 없어요.":"아직 묶음이 없어요."}<br>“등록” 탭에서 문장을 넣어 보세요.</div>`;
 }
 function renderList(){
   const q=$('search').value.trim().toLowerCase();
@@ -322,6 +330,18 @@ function goLesson(id){viewLesson=id;LS.set('ed-view',id);$('ren-form').hidden=tr
 $('lesson-pick').onchange=e=>goLesson(e.target.value);
 $('prev-l').onclick=()=>{const L=lessonList(),i=L.findIndex(l=>l.id===curLesson()?.id);if(i>0)goLesson(L[i-1].id)};
 $('next-l').onclick=()=>{const L=lessonList(),i=L.findIndex(l=>l.id===curLesson()?.id);if(i<L.length-1)goLesson(L[i+1].id)};
+$('ldel-btn').onclick=e=>{
+  const b=e.currentTarget,c=curLesson(); if(!c||!c.id) return;
+  if(!b.dataset.sure){
+    const n=items.filter(it=>it.lesson===c.id).length;
+    b.dataset.sure=1;b.textContent=n?`문장 ${n}개도 같이 삭제?`:'정말 삭제?';
+    setTimeout(()=>{delete b.dataset.sure;b.textContent='묶음 삭제'},4000);return;
+  }
+  delete b.dataset.sure;b.textContent='묶음 삭제';
+  const L=lessonList(),i=L.findIndex(l=>l.id===c.id);
+  removeLesson(c.id);
+  const next=lessonList();viewLesson=(next[Math.min(i,next.length-1)]||{}).id??null;LS.set('ed-view',viewLesson);renderToday();
+};
 $('ren-btn').onclick=()=>{const c=curLesson();if(!c||!c.id)return;$('ren-input').value=c.title;$('ren-form').hidden=false;$('ren-input').focus()};
 $('ren-form').addEventListener('submit',e=>{e.preventDefault();const c=curLesson(),t=$('ren-input').value.trim();if(c&&c.id&&t)saveLesson({...c,title:t});$('ren-form').hidden=true});
 $('add-lesson').onchange=e=>{$('new-lesson').hidden=e.target.value!=='__new';if(e.target.value==='__new')$('new-lesson').focus()};
