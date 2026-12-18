@@ -1,6 +1,6 @@
 {
-  "name": "매일 영어 문장",
-  "short_name": "영어문장",
+  "name": "Daily English",
+  "short_name": "Daily English",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
