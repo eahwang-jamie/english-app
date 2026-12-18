@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4fd1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="영어문장">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>매일 영어 문장</title>
+<meta name="description" content="휴대폰에서 쓰는 영어 듣기 연습 앱. 그날 직접 등록한 A/B 대화문과 단독 문장을 날짜별로 모아 한 번에 또는 하나씩 원어민 음성으로 읽어 준다. 반복 횟수, 속도, 한글 뜻 가리기를 설정할 수 있는 영어 문장 암기장, 쉐도잉 플레이어.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--ink:light-dark(#16181b,#eef0f2);--mute:light-dark(#5d636b,#a3aab3);--line:light-dark(#e4e6e9,#2a2e33);--panel:light-dark(#f3f5f7,#1b1e22);--a:light-dark(#1f4fd1,#7ea2ff);--b:light-dark(#d6402f,#ff8a7a);--acc:#1f4fd1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+input,textarea,select{font-size:16px;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--a);color:#fff;padding:calc(20px + env(safe-area-inset-top)) 0 0}
+header h1{margin:0;font-size:32px;line-height:1.05;font-weight:700}
+header p{margin:6px 0 14px;opacity:.85;font-size:15px}
+nav{display:flex;gap:4px}
+nav button{flex:1;background:transparent;border:0;color:#fff;opacity:.7;border-radius:12px 12px 0 0}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+</style>
+<header>
+  <div class="wrap">
+    <h1>매일 영어 문장</h1>
+    <p id="today-label">오늘의 문장</p>
+    <nav role="tablist" id="tabs" hidden>
+      <button role="tab" data-tab="today" aria-selected="true">공부</button>
+      <button role="tab" data-tab="add" aria-selected="false">등록</button>
+      <button role="tab" data-tab="list" aria-selected="false">전체 목록</button>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding:18px 0 calc(48px + env(safe-area-inset-bottom))}
+#login{max-width:420px;margin:32px auto;padding:0 16px}#login h2{margin:0 0 8px}#login .f{margin-bottom:12px}#login .row{display:flex;gap:8px;flex-wrap:wrap}#login .row button{flex:1}
+.acct{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:16px}
+section[hidden]{display:none}
+.daynav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.daynav select{font-size:19px;font-weight:700;text-align:center;flex:1}.lrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;color:var(--mute);font-size:14px}.daynav button{width:48px;padding:0;font-size:22px}
+.line[data-i]{cursor:pointer}
+.player{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.player .big{flex:1 1 180px;background:var(--a);color:#fff;border:0;font-size:18px;min-height:56px}
+.player .stop{flex:0 0 auto}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.card.on{border-color:var(--a);box-shadow:0 0 0 2px var(--a)}
+.tag{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.line{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:6px 0;border-radius:8px}
+.line.speak{background:var(--panel)}
+.who{font-weight:700;text-align:center}
+.who.A{color:var(--a)}.who.B{color:var(--b)}
+.en{font-size:18px;font-weight:600;line-height:1.4}
+.ko{color:var(--mute);font-size:15px}
+body.hide-ko .ko{filter:blur(6px)}
+body.hide-ko .ko:active{filter:none}
+.play1{min-height:36px;padding:0 12px;font-size:14px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:var(--panel);border-radius:16px;padding:14px;margin-top:20px}
+.opts label{font-size:14px;color:var(--mute);display:block}
+.opts .full{grid-column:1/-1}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
+.chk input{width:22px;height:22px}
+.empty{text-align:center;color:var(--mute);padding:40px 12px;border:1px dashed var(--line);border-radius:16px}
+.status{font-size:13px;color:var(--mute);margin-top:8px}
+</style>
+<div id="login" hidden>
+  <h2>로그인</h2>
+  <p class="hint" style="margin-bottom:16px">폰과 노트북에서 같은 이메일로 로그인하면 같은 문장이 보여요. 처음이면 이메일과 비밀번호(6자 이상)를 정하고 “처음 가입”을 누르세요.</p>
+  <form id="login-form">
+    <div class="f"><label for="l-email">이메일</label><input id="l-email" type="email" autocomplete="username" required></div>
+    <div class="f"><label for="l-pw">비밀번호</label><input id="l-pw" type="password" autocomplete="current-password" minlength="6" required></div>
+    <div class="row"><button class="save" type="submit">로그인</button><button id="signup" type="button">처음 가입</button></div>
+    <div class="msg" id="login-msg" role="status"></div>
+  </form>
+</div>
+<main class="wrap" id="app" hidden>
+  <section id="today">
+    <div class="daynav"><button id="prev-l" type="button" aria-label="이전 묶음">‹</button><select id="lesson-pick" aria-label="공부 묶음"></select><button id="next-l" type="button" aria-label="다음 묶음">›</button></div>
+    <div class="lrow"><span id="l-count"></span><button id="ren-btn" class="play1" type="button">제목 수정</button></div>
+    <form id="ren-form" class="lrow" hidden><input id="ren-input" aria-label="새 제목"><button class="play1" type="submit">저장</button></form>
+    <div class="player">
+      <button class="big" id="play-all">▶ 전부 듣기</button>
+      <button class="stop" id="stop">■ 멈춤</button>
+    </div>
+    <div id="today-cards"></div>
+    <div class="opts">
+      <div class="full"><label for="repeat">반복 횟수</label><select id="repeat"><option>1</option><option selected>2</option><option>3</option><option>5</option></select></div>
+      <div class="full"><label for="rate">속도 <span id="rate-v">0.9</span>배</label><input type="range" id="rate" min="0.5" max="1.3" step="0.1" value="0.9"></div>
+      <div><label for="voice-a">A 목소리</label><select id="voice-a"></select></div>
+      <div><label for="voice-b">B 목소리</label><select id="voice-b"></select></div>
+      <div class="full"><label class="chk"><input type="checkbox" id="hide-ko"> 한글 뜻 가리기 (누르고 있으면 보임)</label></div>
+    </div>
+    <p class="status" id="store-status"></p>
+    <div class="acct"><span id="who"></span><button id="logout" class="play1" type="button">로그아웃</button></div>
+  </section>
+
+<style>
+.seg{display:flex;gap:6px;margin-bottom:14px}
+.seg button[aria-pressed=true]{background:var(--a);color:#fff;border-color:var(--a)}
+.f{margin-bottom:12px}.f label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.save{width:100%;background:var(--a);color:#fff;border:0;min-height:52px;font-size:17px}
+.msg{min-height:24px;color:var(--a);font-weight:600;margin-top:8px}
+</style>
+  <section id="add" hidden>
+    <div class="f"><label for="add-lesson">어느 묶음에 넣을까요?</label><select id="add-lesson"></select>
+      <input id="new-lesson" hidden placeholder="새 묶음 제목 (예: 03. used to)" style="margin-top:8px"></div>
+    <div class="seg">
+      <button id="k-dialog" aria-pressed="true">A·B 대화문</button>
+      <button id="k-single" aria-pressed="false">단독 문장</button>
+    </div>
+    <form id="add-form">
+      <div class="f" id="f-dialog">
+        <label for="dialog-text">대화문 (한 줄에 한 마디)</label>
+        <textarea id="dialog-text" rows="7" placeholder="A: How was your weekend?&#10;A한글: 주말 어땠어?&#10;B: Pretty good. I went hiking.&#10;B한글: 좋았어. 등산 갔어."></textarea>
+        <p class="hint">“A:” “B:”로 시작하면 화자가 구분돼요. 한글 뜻은 “A한글:” “B한글:”로 바로 아래 줄에 적으면 돼요(생략 가능).</p>
+      </div>
+      <div id="f-single" hidden>
+        <div class="f"><label for="single-en">영어 문장</label><input id="single-en" placeholder="I'm running a little late."></div>
+        <div class="f"><label for="single-ko">한글 뜻 (선택)</label><input id="single-ko" placeholder="조금 늦을 것 같아요."></div>
+      </div>
+      <button class="save" type="submit">저장</button>
+      <div class="msg" id="add-msg" role="status"></div>
+    </form>
+  </section>
+
+<style>
+.listhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap}
+.ghead{font-size:20px;font-weight:700;margin:22px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--a)}.ghead:first-child{margin-top:0}
+.del{min-height:36px;padding:0 12px;font-size:14px;color:var(--b)}
+details.io{margin-top:24px;background:var(--panel);border-radius:16px;padding:12px 14px}
+details.io summary{cursor:pointer;font-weight:600;min-height:32px}
+</style>
+  <section id="list" hidden>
+    <div class="listhead"><strong id="count">0개</strong><input id="search" placeholder="검색" style="max-width:220px"></div>
+    <div id="all-cards"></div>
+    <details class="io">
+      <summary>백업 / 한꺼번에 넣기</summary>
+      <p class="hint">아래 내용을 복사해 두면 백업이 되고, 같은 형식을 붙여넣고 “가져오기”를 누르면 한꺼번에 등록돼요.</p>
+      <textarea id="io-text" rows="6"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button id="io-copy" type="button">복사</button><button id="io-import" type="button">가져오기</button></div>
+      <div class="msg" id="io-msg" role="status"></div>
+    </details>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let items=[];          // {id,kind,lines:[{who,en,ko}],created}
+let lessons=[],uid=null,unsub=[];
+const cfg=window.firebaseConfig;
+const fbApp=cfg&&cfg.apiKey&&!/붙여/.test(cfg.apiKey)?initializeApp(cfg):null;
+const auth=fbApp?getAuth(fbApp):null;
+const fs=fbApp?initializeFirestore(fbApp,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})}):null;
+const ref=(c,id)=>doc(fs,'users',uid,c,id);
+let viewLesson=LS.get('ed-view',null);
+let kind='dialog';
+const settings=Object.assign({repeat:2,rate:0.9,va:'',vb:'',hideKo:false},LS.get('ed-settings',{}));
+
+// ---------- 날짜 ----------
+const now=new Date();
+const dayNo=Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
+$('today-label').textContent='묶음별로 등록하고 한 번에 들어요';
+
+// ---------- 저장소 ----------
+const sample=[
+ {id:'s1',kind:'dialog',created:1,lines:[{who:'A',en:'How was your weekend?',ko:'주말 어땠어?'},{who:'B',en:'Pretty good. I went hiking with some friends.',ko:'좋았어. 친구들이랑 등산 갔어.'},{who:'A',en:'Sounds fun! Where did you go?',ko:'재밌었겠다! 어디로 갔어?'}]},
+ {id:'s2',kind:'single',created:2,lines:[{who:'',en:"I'm running a little late.",ko:'조금 늦을 것 같아요.'}]},
+ {id:'s3',kind:'single',created:3,lines:[{who:'',en:'Could you say that one more time?',ko:'한 번만 더 말씀해 주시겠어요?'}]}
+];
+function sorted(){return [...items].sort((a,b)=>(a.created||0)-(b.created||0))}
+function setStatus(t){$('store-status').textContent=t}
+
+async function saveItem(it){
+  items=items.filter(x=>x.id!==it.id).concat(it);
+  setDoc(ref('sentences',it.id),it).catch(()=>setStatus('저장 실패: 잠시 후 다시 시도해 주세요.'));
+  renderAll();
+}
+async function saveLesson(l){
+  lessons=lessons.filter(x=>x.id!==l.id).concat(l);
+  setDoc(ref('lessons',l.id),l).catch(()=>setStatus('저장 실패: 잠시 후 다시 시도해 주세요.'));
+  renderAll();
+}
+async function removeItem(id){
+  items=items.filter(x=>x.id!==id);
+  deleteDoc(ref('sentences',id)).catch(()=>{});
+  renderAll();
+}
+
+// ---------- 오늘의 문장 ----------
+const lid=it=>lessons.some(l=>l.id===it.lesson)?it.lesson:'';
+function lessonList(){
+  const out=[...lessons].sort((a,b)=>a.title.localeCompare(b.title,'ko',{numeric:true}));
+  if(items.some(it=>!lid(it))) out.push({id:'',title:'미분류'});
+  return out;
+}
+function curLesson(){
+  const L=lessonList(); if(!L.length) return null;
+  return L.find(l=>l.id===viewLesson)||L.filter(l=>l.id)[0]||L[0];
+}
+function todays(){const c=curLesson();return c?sorted().filter(it=>lid(it)===c.id):[]}
+const lopts=L=>L.map(l=>`<option value="${esc(l.id)}">${esc(l.title)}</option>`).join('');
+function renderNav(){
+  const L=lessonList(),c=curLesson();
+  $('lesson-pick').innerHTML=lopts(L)||'<option>묶음 없음</option>';
+  if(c) $('lesson-pick').value=c.id;
+  const i=c?L.findIndex(l=>l.id===c.id):-1;
+  $('prev-l').disabled=i<=0;$('next-l').disabled=i<0||i>=L.length-1;
+  $('ren-btn').hidden=!c||!c.id;
+  // 등록 탭 선택지
+  const sel=$('add-lesson'),keep=sel.value;
+  sel.innerHTML=lopts(lessons.slice().sort((a,b)=>a.title.localeCompare(b.title,'ko',{numeric:true})))+'<option value="__new">+ 새 묶음 만들기</option>';
+  sel.value=[...sel.options].some(o=>o.value===keep)&&keep?keep:(c&&c.id?c.id:(lessons.length?sel.options[0].value:'__new'));
+  $('new-lesson').hidden=sel.value!=='__new';
+}
+function cardHTML(it,withDel,no){
+  const lab=(no?no+'. ':'')+(it.kind==='dialog'?'대화문':'문장');
+  return `<div class="card" data-id="${esc(it.id)}">
+    <div class="tag"><span>${lab}</span><span><button class="play1" data-play="${esc(it.id)}" type="button">▶ 듣기</button>${withDel?` <button class="del" data-del="${esc(it.id)}" type="button">삭제</button>`:''}</span></div>
+    ${it.lines.map((l,i)=>`<div class="line" data-i="${i}">
+      <span class="who ${esc(l.who)}">${esc(l.who||'•')}</span>
+      <div><div class="en">${esc(l.en)}</div>${l.ko?`<div class="ko">${esc(l.ko)}</div>`:''}</div></div>`).join('')}
+  </div>`;
+}
+function renderToday(){
+  renderNav();
+  const t=todays();
+  $('l-count').textContent=t.length?`${t.length}개 문장`:'';
+  $('play-all').textContent=t.length?`▶ ${t.length}개 전부 듣기`:'▶ 전부 듣기';
+  $('play-all').disabled=!t.length;
+  $('today-cards').innerHTML=t.length?t.map((it,i)=>cardHTML(it,false,i+1)).join(''):'<div class="empty">이 묶음에 등록한 문장이 없어요.<br>“등록” 탭에서 문장을 넣어 보세요.</div>';
+}
+function renderList(){
+  const q=$('search').value.trim().toLowerCase();
+  const s=sorted().reverse().filter(it=>!q||it.lines.some(l=>(l.en+' '+l.ko).toLowerCase().includes(q)));
+  $('count').textContent=`${items.length}개`;
+  const groups=lessonList().slice().reverse().map(l=>{const g=s.filter(it=>lid(it)===l.id).reverse();return g.length?`<h2 class="ghead">${esc(l.title)}</h2>`+g.map((it,i)=>cardHTML(it,true,i+1)).join(''):''}).join('');
+  $('all-cards').innerHTML=groups||'<div class="empty">없어요.</div>';
+}
+function renderAll(){renderToday();renderList()}
+
+// ---------- 음성 ----------
+const synth=window.speechSynthesis;
+let voices=[],stopFlag=false;
+function loadVoices(){
+  if(!synth) return;
+  voices=synth.getVoices().filter(v=>/^en/i.test(v.lang));
+  const opts=voices.map((v,i)=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('')||'<option value="">기본 목소리</option>';
+  $('voice-a').innerHTML=opts;$('voice-b').innerHTML=opts;
+  const pick=(want,fallbackIdx)=>voices.some(v=>v.name===want)?want:(voices[fallbackIdx]||voices[0]||{}).name||'';
+  const us=voices.filter(v=>/en-US/i.test(v.lang));
+  $('voice-a').value=settings.va=pick(settings.va,voices.indexOf(us[0]));
+  $('voice-b').value=settings.vb=pick(settings.vb,voices.indexOf(us[1]||voices.find(v=>v.name!==settings.va)));
+}
+if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
+else setStatus('이 브라우저는 음성 읽기를 지원하지 않아요. 크롬이나 사파리로 열어 주세요.');
+
+function say(text,who){
+  return new Promise(res=>{
+    const u=new SpeechSynthesisUtterance(text);
+    const name=who==='B'?settings.vb:settings.va;
+    const v=voices.find(x=>x.name===name); if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
+    u.rate=settings.rate;
+    if(who==='B'&&settings.va===settings.vb) u.pitch=1.3;
+    u.onend=u.onerror=()=>res();
+    synth.speak(u);
+  });
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function playItems(list){
+  if(!synth) return;
+  synth.cancel(); stopFlag=false;
+  for(const it of list){
+    const card=document.querySelector(`#${CSS.escape(current)} .card[data-id="${CSS.escape(it.id)}"]`);
+    card?.classList.add('on'); card?.scrollIntoView({block:'nearest',behavior:'smooth'});
+    for(let r=0;r<settings.repeat;r++){
+      for(let i=0;i<it.lines.length;i++){
+        if(stopFlag) break;
+        const ln=card?.querySelector(`.line[data-i="${i}"]`); ln?.classList.add('speak');
+        await say(it.lines[i].en,it.lines[i].who);
+        ln?.classList.remove('speak');
+        await wait(400);
+      }
+      if(stopFlag) break;
+      await wait(900);
+    }
+    card?.classList.remove('on');
+    if(stopFlag) break;
+  }
+}
+async function playLine(it,i,el){
+  if(!synth) return; synth.cancel(); stopFlag=false;
+  document.querySelectorAll('.speak').forEach(e=>e.classList.remove('speak'));
+  el.classList.add('speak'); await say(it.lines[i].en,it.lines[i].who); el.classList.remove('speak');
+}
+function goLesson(id){viewLesson=id;LS.set('ed-view',id);$('ren-form').hidden=true;renderToday()}
+$('lesson-pick').onchange=e=>goLesson(e.target.value);
+$('prev-l').onclick=()=>{const L=lessonList(),i=L.findIndex(l=>l.id===curLesson()?.id);if(i>0)goLesson(L[i-1].id)};
+$('next-l').onclick=()=>{const L=lessonList(),i=L.findIndex(l=>l.id===curLesson()?.id);if(i<L.length-1)goLesson(L[i+1].id)};
+$('ren-btn').onclick=()=>{const c=curLesson();if(!c||!c.id)return;$('ren-input').value=c.title;$('ren-form').hidden=false;$('ren-input').focus()};
+$('ren-form').addEventListener('submit',e=>{e.preventDefault();const c=curLesson(),t=$('ren-input').value.trim();if(c&&c.id&&t)saveLesson({...c,title:t});$('ren-form').hidden=true});
+$('add-lesson').onchange=e=>{$('new-lesson').hidden=e.target.value!=='__new';if(e.target.value==='__new')$('new-lesson').focus()};
+$('play-all').addEventListener('click',()=>playItems(todays()));
+$('stop').addEventListener('click',()=>{stopFlag=true;synth?.cancel();document.querySelectorAll('.on,.speak').forEach(e=>e.classList.remove('on','speak'))});
+document.addEventListener('click',e=>{
+  const ln=e.target.closest('.line[data-i]');
+  if(ln&&!e.target.closest('button')){const it=items.find(x=>x.id===ln.closest('.card').dataset.id); if(it){playLine(it,+ln.dataset.i,ln);return}}
+  const p=e.target.closest('[data-play]'); if(p){const it=items.find(x=>x.id===p.dataset.play); if(it) playItems([it]);}
+  const d=e.target.closest('[data-del]'); if(d){
+    if(d.dataset.sure){removeItem(d.dataset.del)} else {d.dataset.sure=1;d.textContent='정말 삭제?';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='삭제'}},3000)}
+  }
+});
+
+// ---------- 설정 ----------
+$('repeat').value=settings.repeat;$('rate').value=settings.rate;$('rate-v').textContent=settings.rate;$('hide-ko').checked=settings.hideKo;
+document.body.classList.toggle('hide-ko',settings.hideKo);
+function saveSettings(){LS.set('ed-settings',settings)}
+$('repeat').onchange=e=>{settings.repeat=+e.target.value;saveSettings()};
+$('rate').oninput=e=>{settings.rate=+e.target.value;$('rate-v').textContent=settings.rate;saveSettings()};
+$('voice-a').onchange=e=>{settings.va=e.target.value;saveSettings()};
+$('voice-b').onchange=e=>{settings.vb=e.target.value;saveSettings()};
+$('hide-ko').onchange=e=>{settings.hideKo=e.target.checked;document.body.classList.toggle('hide-ko',settings.hideKo);saveSettings()};
+
+// ---------- 탭 ----------
+let current='today';
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+  current=b.dataset.tab;
+  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==current);
+  if(current==='list') $('io-text').value=toText(sorted());
+}));
+
+// ---------- 등록 ----------
+function setKind(k){kind=k;$('k-dialog').setAttribute('aria-pressed',k==='dialog');$('k-single').setAttribute('aria-pressed',k==='single');$('f-dialog').hidden=k!=='dialog';$('f-single').hidden=k!=='single'}
+$('k-dialog').onclick=()=>setKind('dialog');$('k-single').onclick=()=>setKind('single');
+
+function parseDialog(text){
+  const lines=[];
+  for(const raw of text.split(/\n/)){
+    const t=raw.trim(); if(!t) continue;
+    let m=t.match(/^([AB])\s*(한글|뜻|ko)\s*[:：]\s*(.*)$/i);
+    if(m){const last=[...lines].reverse().find(l=>l.who===m[1].toUpperCase()); if(last) last.ko=m[3]; continue}
+    m=t.match(/^([AB])\s*[:：]\s*(.*)$/i);
+    if(m){lines.push({who:m[1].toUpperCase(),en:m[2],ko:''});continue}
+    const prev=lines[lines.length-1];
+    lines.push({who:prev?(prev.who==='A'?'B':'A'):'A',en:t,ko:''});
+  }
+  return lines.filter(l=>l.en);
+}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+$('add-form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  let lesson=$('add-lesson').value;
+  if(lesson==='__new'){
+    const t=$('new-lesson').value.trim(); if(!t){$('add-msg').textContent='새 묶음 제목을 입력해 주세요.';return}
+    const ex=lessons.find(l=>l.title===t);
+    if(ex) lesson=ex.id; else {lesson='l'+newId();await saveLesson({id:lesson,title:t,created:Date.now()})}
+    $('new-lesson').value='';$('add-lesson').value=lesson;$('new-lesson').hidden=true;
+  }
+  let it;
+  if(kind==='dialog'){
+    const lines=parseDialog($('dialog-text').value);
+    if(lines.length<1){$('add-msg').textContent='대화문을 입력해 주세요.';return}
+    it={id:newId(),kind:'dialog',created:Date.now(),lesson,lines};
+  } else {
+    const en=$('single-en').value.trim(); if(!en){$('add-msg').textContent='영어 문장을 입력해 주세요.';return}
+    it={id:newId(),kind:'single',created:Date.now(),lesson,lines:[{who:'',en,ko:$('single-ko').value.trim()}]};
+  }
+  await saveItem(it);
+  $('dialog-text').value='';$('single-en').value='';$('single-ko').value='';
+  $('add-msg').textContent=`저장했어요 (이 묶음 ${items.filter(x=>lid(x)===lesson).length}개)`;viewLesson=lesson;LS.set('ed-view',lesson);renderToday();
+  setTimeout(()=>$('add-msg').textContent='',2500);
+});
+
+// ---------- 백업 / 가져오기 ----------
+function toText(list){
+  return lessonList().map(l=>{const g=list.filter(it=>lid(it)===l.id);return g.length?'## '+l.title+'\n\n'+blocksText(g):''}).filter(Boolean).join('\n\n');
+}
+function blocksText(list){
+  return list.map(it=>it.kind==='dialog'
+    ? '[대화]\n'+it.lines.map(l=>`${l.who}: ${l.en}`+(l.ko?`\n${l.who}한글: ${l.ko}`:'')).join('\n')
+    : '[문장]\n'+it.lines[0].en+(it.lines[0].ko?`\n뜻: ${it.lines[0].ko}`:'')).join('\n\n');
+}
+$('io-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('io-text').value);$('io-msg').textContent='복사했어요.'}catch(e){$('io-text').select();$('io-msg').textContent='선택해 두었어요. 길게 눌러 복사하세요.'}};
+$('io-import').onclick=async()=>{
+  const blocks=$('io-text').value.split(/\n\s*\n/).map(b=>b.trim()).filter(Boolean);
+  const have=new Set(items.flatMap(it=>it.lines.map(l=>l.en)).map(s=>s.toLowerCase()));
+  let n=0,t=Date.now(),lesson=curLesson()?.id||'';
+  for(const b of blocks){
+    if(/^##\s/.test(b)){
+      const [h,...rest]=b.split('\n');const title=h.replace(/^##\s*/,'').trim();
+      if(title==='미분류') lesson=''; else {const ex=lessons.find(l=>l.title===title); if(ex) lesson=ex.id; else {lesson='l'+newId();await saveLesson({id:lesson,title,created:t++})}}
+      if(!rest.join('').trim()) continue;
+    }
+    const body=b.replace(/^\[(대화|문장)\]\s*/,'');
+    let it;
+    if(/^\[문장\]/.test(b)||!/^[AB]\s*[:：]/im.test(body)){
+      const [en,...rest]=body.split('\n'); const ko=(rest.join(' ').replace(/^뜻\s*[:：]\s*/,'')).trim();
+      it={id:newId(),kind:'single',created:t++,lesson,lines:[{who:'',en:en.trim(),ko}]};
+    } else it={id:newId(),kind:'dialog',created:t++,lesson,lines:parseDialog(body)};
+    if(!it.lines.length||!it.lines[0].en||have.has(it.lines[0].en.toLowerCase())) continue;
+    await saveItem(it); n++;
+  }
+  $('io-msg').textContent=n?`${n}개를 새로 넣었어요.`:'새로 넣을 문장이 없어요 (이미 있는 문장은 건너뜀).';
+};
+$('search').addEventListener('input',renderList);
+
+// ---------- 시작 ----------
+const show=(id,on)=>{$(id).hidden=!on};
+if(!fbApp){
+  show('app',true);show('tabs',false);
+  $('today-cards').innerHTML='<div class="empty">아직 Firebase 설정이 안 됐어요.<br>config.js 파일에 Firebase 설정을 붙여 넣어 주세요.</div>';
+} else {
+  onAuthStateChanged(auth,u=>{
+    unsub.forEach(f=>f());unsub=[];items=[];lessons=[];
+    uid=u?u.uid:null;
+    show('login',!u);show('app',!!u);show('tabs',!!u);
+    if(!u) return;
+    $('who').textContent=u.email||'';
+    renderAll();setStatus('불러오는 중…');
+    unsub.push(onSnapshot(collection(fs,'users',uid,'lessons'),snap=>{lessons=snap.docs.map(d=>({...d.data()}));renderAll()}));
+    unsub.push(onSnapshot(collection(fs,'users',uid,'sentences'),{includeMetadataChanges:true},snap=>{
+      items=snap.docs.map(d=>{const x=d.data();return {...x,lines:(x.lines||[]).map(l=>({...l}))}});
+      renderAll();
+      setStatus(snap.metadata.fromCache?'오프라인: 저장한 문장으로 공부 중이에요. 연결되면 자동으로 맞춰져요.':'저장됨 · 폰과 노트북에서 같은 내용이 보여요.');
+    },()=>setStatus('불러오기 실패: Firestore 규칙 설정을 확인해 주세요.')));
+  });
+  const msgs={'auth/invalid-credential':'이메일이나 비밀번호가 맞지 않아요.','auth/email-already-in-use':'이미 가입된 이메일이에요. 로그인을 눌러 주세요.','auth/weak-password':'비밀번호는 6자 이상이어야 해요.','auth/invalid-email':'이메일 형식을 확인해 주세요.','auth/operation-not-allowed':'Firebase에서 이메일/비밀번호 로그인을 켜 주세요.','auth/admin-restricted-operation':'가입이 막혀 있어요(Firebase 설정에서 가입 허용 필요).'};
+  const err=e=>$('login-msg').textContent=msgs[e.code]||('오류: '+e.code);
+  $('login-form').addEventListener('submit',e=>{e.preventDefault();$('login-msg').textContent='';signInWithEmailAndPassword(auth,$('l-email').value.trim(),$('l-pw').value).catch(err)});
+  $('signup').onclick=()=>{if(!$('login-form').reportValidity())return;createUserWithEmailAndPassword(auth,$('l-email').value.trim(),$('l-pw').value).catch(err)};
+  $('logout').onclick=()=>{synth?.cancel();signOut(auth)};
+}
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
