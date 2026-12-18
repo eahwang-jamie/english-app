@@ -1,5 +1,5 @@
 // 앱 화면을 저장해 두어 인터넷이 없어도 열리게 합니다.
-const CACHE = 'english-app-v1';
+const CACHE = 'english-app-v2';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
